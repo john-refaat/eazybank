@@ -10,7 +10,7 @@ Spring Boot microservices for the EazyBank sample banking application: `configse
 | `loans/`            | Loans microservice (port 8090)                       |
 | `cards/`            | Cards microservice (port 9000)                       |
 | `build-scripts/`    | Builds (and optionally pushes) Docker images for all services |
-| `docker-compose.yml`| Runs the published images together on a bridge network |
+| `docker-compose/docker-compose.yml`| Runs the published images together on a bridge network |
 
 ## Running with Docker Compose
 
@@ -18,12 +18,14 @@ From the repository root:
 
 ```bash
 docker compose up -d
+# Optionally specify an environment file:
+docker compose --env-file .env up -d
 docker compose down
 ```
 
 ## Building images
 
-See [`build-scripts/README.md`](build-scripts/README.md) for building all service images in one command, with options for parallel builds and pushing to Docker Hub.
+See [`build-scripts/BUILD_SCRIPTS.md`](build-scripts/BUILD_SCRIPTS.md) for building all service images in one command, with options for parallel builds and pushing to Docker Hub.
 
 ```bash
 ./build-scripts/build-images.sh -p

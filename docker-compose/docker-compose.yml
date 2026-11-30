@@ -1,0 +1,77 @@
+name: eazybank-microservices
+services:
+  rabbit:
+    image: rabbitmq:4-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    healthcheck:
+      test: rabbitmq-diagnostics check_port_connectivity
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    extends:
+      file: common-config.yml
+      service: network-deployed-service
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?set RABBITMQ_DEFAULT_USER in the env file}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?set RABBITMQ_DEFAULT_PASS in the env file}
+  configserver:
+    image: johnrstefanos/eazybank-configserver:${IMAGE_TAG:-s6}
+    container_name: eazybank-configserver
+    restart: unless-stopped
+    ports:
+      - "8071:8071"
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:8071/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    depends_on:
+      rabbit:
+        condition: service_healthy
+    extends:
+      file: common-config.yml
+      service: microservice-base-config
+  accounts:
+    image: johnrstefanos/eazybank-accounts:s6
+    container_name: eazybank-accounts
+    ports:
+      - "8080:8080"
+    extends:
+      file: common-config.yml
+      service: business-microservice
+    depends_on:
+      configserver:
+        condition: service_healthy
+  loans:
+    image: johnrstefanos/eazybank-loans:s6
+    container_name: eazybank-loans
+    ports:
+      - "8090:8090"
+    extends:
+      file: common-config.yml
+      service: business-microservice
+    depends_on:
+      configserver:
+        condition: service_healthy
+  cards:
+    image: johnrstefanos/eazybank-cards:s6
+    container_name: eazybank-cards
+    ports:
+      - "9000:9000"
+    extends:
+      file: common-config.yml
+      service: business-microservice
+    depends_on:
+      configserver:
+        condition: service_healthy
+networks:
+  eazybank:
+    driver: "bridge"
