@@ -4,6 +4,22 @@ services:
       - eazybank
     restart: unless-stopped
 
+  mysql-config:
+    extends:
+      service: network-deployed-service
+    image: mysql:latest
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
   microservice-base-config:
     extends:
       service: network-deployed-service

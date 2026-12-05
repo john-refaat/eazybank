@@ -21,8 +21,45 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?set RABBITMQ_DEFAULT_USER in the env file}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?set RABBITMQ_DEFAULT_PASS in the env file}
+  accountsdb:
+    container_name: accountsdb
+    ports:
+      - "3306:3306"
+    volumes:
+      - accounts_data:/var/lib/mysql
+    environment:
+      MYSQL_DATABASE: accountsdb
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in the env file}
+    extends:
+      file: common-config.yml
+      service: mysql-config
+  loansdb:
+    container_name: loansdb
+    ports:
+      - "3307:3306"
+    volumes:
+      - loans_data:/var/lib/mysql
+    environment:
+      MYSQL_DATABASE: loansdb
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in the env file}
+    extends:
+      file: common-config.yml
+      service: mysql-config
+  cardsdb:
+    container_name: cardsdb
+    ports:
+      - "3308:3306"
+    volumes:
+      - cards_data:/var/lib/mysql
+    environment:
+      MYSQL_DATABASE: cardsdb
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in the env file}
+    extends:
+      file: common-config.yml
+      service: mysql-config
+
   configserver:
-    image: johnrstefanos/eazybank-configserver:${IMAGE_TAG:-s6}
+    image: johnrstefanos/eazybank-configserver:${IMAGE_TAG:-s7}
     container_name: eazybank-configserver
     restart: unless-stopped
     ports:
@@ -40,38 +77,63 @@ services:
       file: common-config.yml
       service: microservice-base-config
   accounts:
-    image: johnrstefanos/eazybank-accounts:s6
+    image: johnrstefanos/eazybank-accounts:${IMAGE_TAG:-s7}
     container_name: eazybank-accounts
     ports:
       - "8080:8080"
     extends:
       file: common-config.yml
       service: business-microservice
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://accountsdb:3306/accountsdb
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
     depends_on:
       configserver:
         condition: service_healthy
+      accountsdb:
+        condition: service_healthy
   loans:
-    image: johnrstefanos/eazybank-loans:s6
+    image: johnrstefanos/eazybank-loans:${IMAGE_TAG:-s7}
     container_name: eazybank-loans
     ports:
       - "8090:8090"
     extends:
       file: common-config.yml
       service: business-microservice
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://loansdb:3306/loansdb
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
     depends_on:
       configserver:
         condition: service_healthy
+      loansdb:
+        condition: service_healthy
   cards:
-    image: johnrstefanos/eazybank-cards:s6
+    image: johnrstefanos/eazybank-cards:${IMAGE_TAG:-s7}
     container_name: eazybank-cards
     ports:
       - "9000:9000"
     extends:
       file: common-config.yml
       service: business-microservice
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://cardsdb:3306/cardsdb
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
     depends_on:
       configserver:
+        condition: service_healthy
+      cardsdb:
         condition: service_healthy
 networks:
   eazybank:
     driver: "bridge"
+volumes:
+  accounts_data:
+    external: true
+  loans_data:
+    external: true
+  cards_data:
+    external: true
