@@ -2,9 +2,9 @@
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../..``" && pwd)"
+PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 LOG_DIR="${SCRIPT_DIR}/.build-logs"
-DEFAULT_SERVICES=(configserver accounts loans cards)
+DEFAULT_SERVICES=(configserver eurekaserver accounts loans cards)
 
 PARALLEL=false
 PUSH=false
@@ -38,9 +38,12 @@ fi
 # Reads the Jib `<to><image>` value straight out of the service's pom.xml so the image
 # ref used for `docker push` can never drift out of sync with what was just built.
 image_ref() {
-  local service="$1" raw
-  raw="$(grep -m1 -oE '<image>[^<]*</image>' "${PROJECT_ROOT}/${service}/pom.xml" | sed -E 's#</?image>##g')"
-  echo "${raw//\$\{project.artifactId\}/${service}}"
+  local service="$1" pom raw tag
+  pom="${PROJECT_ROOT}/${service}/pom.xml"
+  raw="$(grep -oE '<image>[^<]*</image>' "$pom" | tail -n1 | sed -E 's#</?image>##g')"
+  tag="$(grep -m1 -oE '<docker.image.tag>[^<]*</docker.image.tag>' "$pom" | sed -E 's#</?docker.image.tag>##g')"
+  raw="${raw//\$\{project.artifactId\}/${service}}"
+  echo "${raw//\$\{docker.image.tag\}/${tag}}"
 }
 
 build_service() {

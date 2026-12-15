@@ -3,7 +3,7 @@ setlocal enabledelayedexpansion
 
 set "SCRIPT_DIR=%~dp0"
 for %%I in ("%SCRIPT_DIR%..") do set "PROJECT_ROOT=%%~fI"
-set "SERVICES=configserver accounts loans cards"
+set "SERVICES=configserver eurekaserver accounts loans cards"
 set "PARALLEL=0"
 set "PUSH=0"
 set "ARGS="
@@ -49,6 +49,9 @@ set "IMAGE_REF="
 for /f "usebackq tokens=1,* delims=>" %%X in (`findstr /C:"<image>" "%PROJECT_ROOT%\%~1\pom.xml"`) do set "IMAGE_REF=%%Y"
 set "IMAGE_REF=%IMAGE_REF:</image>=%"
 set "IMAGE_REF=!IMAGE_REF:${project.artifactId}=%~1!"
+set "IMAGE_TAG="
+for /f "usebackq tokens=2 delims=<>" %%T in (`findstr /C:"<docker.image.tag>" "%PROJECT_ROOT%\%~1\pom.xml"`) do if not defined IMAGE_TAG set "IMAGE_TAG=%%T"
+set "IMAGE_REF=!IMAGE_REF:${docker.image.tag}=%IMAGE_TAG%!"
 goto :eof
 
 :build_sequential

@@ -1,7 +1,7 @@
 # build-scripts
 
 Build (and optionally push) the Docker images for all microservices (`configserver`,
-`accounts`, `loans`, `cards`) with one command, instead of running
+`eurekaserver`, `accounts`, `loans`, `cards`) with one command, instead of running
 `mvn compile jib:dockerBuild` and `docker image push ...` by hand in each module directory.
 
 ## Contents
@@ -12,7 +12,7 @@ Build (and optionally push) the Docker images for all microservices (`configserv
 | `build-images.cmd` | Windows       | Batch script, same behavior as the `.sh`  |
 
 Both scripts resolve paths relative to their own location, so the service folders
-(`configserver/`, `accounts/`, `loans/`, `cards/`) must stay one level above `build-scripts/`
+(`configserver/`, `eurekaserver/`, `accounts/`, `loans/`, `cards/`) must stay one level above `build-scripts/`
 at the repo root — you don't need to run the scripts from any particular working directory.
 
 When run with `--parallel`/`-p`, each service's Maven output is written to
@@ -31,11 +31,11 @@ Run from the repository root.
 ### macOS / Linux
 
 ```bash
-./build-scripts/build-images.sh                    # build all 4 services, one at a time
+./build-scripts/build-images.sh                    # build all 5 services, one at a time
 ./build-scripts/build-images.sh accounts cards      # build only the named services
-./build-scripts/build-images.sh --parallel          # build all 4 services concurrently
+./build-scripts/build-images.sh --parallel          # build all 5 services concurrently
 ./build-scripts/build-images.sh -p accounts cards   # build named services concurrently
-./build-scripts/build-images.sh --push              # build all 4 locally, then push each to Docker Hub
+./build-scripts/build-images.sh --push              # build all 5 locally, then push each to Docker Hub
 ./build-scripts/build-images.sh -p --push cards     # push just cards, and combine with -p
 ```
 
